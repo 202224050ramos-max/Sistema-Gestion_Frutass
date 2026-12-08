@@ -1,14 +1,16 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const Navbar = () => {
   const navigate = useNavigate();
+  useLocation(); // Fuerza actualización del Navbar en cada cambio de ruta
+
   const token = localStorage.getItem('token');
   const estaAutenticado = Boolean(token && token !== 'undefined' && token !== 'null');
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('usuario');
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (
