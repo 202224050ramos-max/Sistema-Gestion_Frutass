@@ -3,6 +3,7 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require('cors');
 const frutasRoutes = require('./routers/frutas.routes');
 const usuariosRoutes = require('./routers/usuarios.routes');
 const ventasRoutes = require('./routers/ventas.routes');
@@ -10,18 +11,17 @@ const ventasRoutes = require('./routers/ventas.routes');
 const app = express();
 const PUERTO = process.env.PUERTO || 8080;
 
-app.use('/venta', ventasRoutes);
-
-// Middleware para leer JSON en peticiones
+// 1. Middlewares globales (siempre ANTES de montar las rutas)
+app.use(cors());
 app.use(express.json());
-
-// Middleware para leer formularios (x-www-form-urlencoded)
-app.use(express.urlencoded({ extended: true }));
 app.use(express.urlencoded({ extended: true }));
 
+// 2. Rutas del sistema
 // Subdominio /fruta -> alta, borrar, actualizar, buscar, buscarEspecifico
-// (protegidas con el middleware decodeToken)
 app.use('/fruta', frutasRoutes);
+
+// Subdominio /venta -> alta, consulta, etc.
+app.use('/venta', ventasRoutes);
 
 // Rutas publicas de autenticacion -> /registro, /login
 app.use('/', usuariosRoutes);
@@ -31,7 +31,7 @@ app.get('/', (req, res) => {
   res.status(200).json({ mensaje: '200: Servidor de frutas funcionando' });
 });
 
-// Conexion con MongoDB (variable de entorno MONGO_URI)
+// 3. Conexion con MongoDB (variable de entorno MONGO_URI)
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('Conectado exitosamente a MongoDB Atlas');
