@@ -1,23 +1,49 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import Alerta from '../components/Alerta';
 
 const Registro = () => {
+  const navigate = useNavigate();
   const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
+  const [alerta, setAlerta] = useState({ tipo: '', mensaje: '' });
+  const [cargando, setCargando] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // La lógica de conexión con POST /registro se integra en el día 06/12
-    console.log('Datos de registro:', { nombre, correo, password });
+    setAlerta({ tipo: '', mensaje: '' });
+    setCargando(true);
+
+    try {
+      const { data } = await api.post('/registro', { nombre, password });
+
+      setAlerta({
+        tipo: 'exito',
+        mensaje: data.mensaje || 'Usuario registrado correctamente. Redirigiendo al login...',
+      });
+      setTimeout(() => navigate('/login'), 1500);
+    } catch (error) {
+      const mensajeServidor = error.response?.data?.mensaje || 'Error al registrar el usuario.';
+      setAlerta({ tipo: 'error', mensaje: mensajeServidor });
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
     <div style={{ maxWidth: '400px', margin: '2rem auto', padding: '1.5rem', border: '1px solid #ccc', borderRadius: '8px' }}>
       <h2>Crear Cuenta</h2>
+
+      <Alerta
+        tipo={alerta.tipo}
+        mensaje={alerta.mensaje}
+        onClose={() => setAlerta({ tipo: '', mensaje: '' })}
+      />
+
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: '1rem' }}>
-          <label htmlFor="nombre">Nombre:</label>
+          <label htmlFor="nombre">Nombre de usuario:</label>
           <input
             id="nombre"
             type="text"
@@ -29,22 +55,11 @@ const Registro = () => {
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label htmlFor="correo">Correo electrónico:</label>
-          <input
-            id="correo"
-            type="email"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: '1rem' }}>
-          <label htmlFor="password">Contraseña:</label>
+          <label htmlFor="password">Contraseña (mínimo 6 caracteres):</label>
           <input
             id="password"
             type="password"
+            minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -52,8 +67,12 @@ const Registro = () => {
           />
         </div>
 
-        <button type="submit" style={{ width: '100%', padding: '0.75rem', cursor: 'pointer' }}>
-          Registrarse
+        <button
+          type="submit"
+          disabled={cargando}
+          style={{ width: '100%', padding: '0.75rem', cursor: 'pointer' }}
+        >
+          {cargando ? 'Registrando...' : 'Registrarse'}
         </button>
       </form>
 
