@@ -7,22 +7,19 @@ const Frutas = () => {
   const [cargando, setCargando] = useState(true);
   const [alerta, setAlerta] = useState({ tipo: '', mensaje: '' });
 
-  // Estados del formulario de alta (ajusta los nombres si tu modelo backend usa otros)
+  // Campos exactos del modelo frutas.model.js
   const [nombre, setNombre] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [precio, setPrecio] = useState('');
-  const [cantidad, setCantidad] = useState('');
-  const [temporada, setTemporada] = useState('');
 
   // 1. Consultar listado de frutas (GET /fruta/buscar)
   const obtenerFrutas = async () => {
     try {
       setCargando(true);
       const { data } = await api.get('/fruta/buscar');
-      // Soporta tanto si el backend devuelve un array directo o { frutas: [...] } / { data: [...] }
-      const lista = Array.isArray(data) ? data : data.frutas || data.data || [];
-      setFrutas(lista);
+      setFrutas(data.frutas || []);
     } catch (error) {
-      const msg = error.response?.data?.mensaje || error.response?.data?.message || 'Error al cargar el inventario de frutas';
+      const msg = error.response?.data?.mensaje || 'Error al cargar el inventario de frutas';
       setAlerta({ tipo: 'error', mensaje: msg });
     } finally {
       setCargando(false);
@@ -41,22 +38,19 @@ const Frutas = () => {
     try {
       const nuevaFruta = {
         nombre,
+        categoria,
         precio: Number(precio),
-        cantidad: Number(cantidad),
-        ...(temporada && { temporada }),
       };
 
-      await api.post('/fruta/alta', nuevaFruta);
+      const { data } = await api.post('/fruta/alta', nuevaFruta);
 
-      setAlerta({ tipo: 'exito', mensaje: 'Fruta registrada correctamente' });
-      // Limpiar formulario y recargar la tabla
+      setAlerta({ tipo: 'exito', mensaje: data.mensaje || 'Fruta registrada correctamente' });
       setNombre('');
+      setCategoria('');
       setPrecio('');
-      setCantidad('');
-      setTemporada('');
       obtenerFrutas();
     } catch (error) {
-      const msg = error.response?.data?.mensaje || error.response?.data?.message || 'Error al registrar la fruta';
+      const msg = error.response?.data?.mensaje || 'Error al registrar la fruta';
       setAlerta({ tipo: 'error', mensaje: msg });
     }
   };
@@ -71,12 +65,12 @@ const Frutas = () => {
         onClose={() => setAlerta({ tipo: '', mensaje: '' })}
       />
 
-      {/* Formulario de Alta */}
+      {/* Formulario de Alta (POST /fruta/alta) */}
       <form
         onSubmit={handleAgregarFruta}
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '1rem',
           padding: '1.25rem',
           border: '1px solid #d1d5db',
@@ -90,9 +84,22 @@ const Frutas = () => {
           <input
             id="nombre"
             type="text"
-            placeholder="Ej. Mango"
+            placeholder="Ej. Mango Ataulfo"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
+            required
+            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="categoria">Categoría:</label>
+          <input
+            id="categoria"
+            type="text"
+            placeholder="Ej. Tropical / Cítricos"
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
             required
             style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
           />
@@ -109,32 +116,6 @@ const Frutas = () => {
             value={precio}
             onChange={(e) => setPrecio(e.target.value)}
             required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="cantidad">Cantidad / Stock:</label>
-          <input
-            id="cantidad"
-            type="number"
-            min="0"
-            placeholder="Ej. 50"
-            value={cantidad}
-            onChange={(e) => setCantidad(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="temporada">Temporada:</label>
-          <input
-            id="temporada"
-            type="text"
-            placeholder="Ej. Primavera"
-            value={temporada}
-            onChange={(e) => setTemporada(e.target.value)}
             style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
           />
         </div>
@@ -158,7 +139,7 @@ const Frutas = () => {
         </div>
       </form>
 
-      {/* Tabla de Listado */}
+      {/* Tabla de Listado (GET /fruta/buscar) */}
       {cargando ? (
         <p>Cargando frutas...</p>
       ) : frutas.length === 0 ? (
@@ -168,18 +149,22 @@ const Frutas = () => {
           <thead>
             <tr style={{ backgroundColor: '#1f2937', color: '#ffffff' }}>
               <th style={{ padding: '0.75rem' }}>Nombre</th>
+              <th style={{ padding: '0.75rem' }}>Categoría</th>
               <th style={{ padding: '0.75rem' }}>Precio</th>
-              <th style={{ padding: '0.75rem' }}>Cantidad</th>
-              <th style={{ padding: '0.75rem' }}>Temporada</th>
+              <th style={{ padding: '0.75rem' }}>Fecha de Registro</th>
             </tr>
           </thead>
           <tbody>
             {frutas.map((fruta) => (
               <tr key={fruta._id} style={{ borderBottom: '1px solid #e5e7eb' }}>
                 <td style={{ padding: '0.75rem' }}>{fruta.nombre}</td>
-                <td style={{ padding: '0.75rem' }}>${fruta.precio}</td>
-                <td style={{ padding: '0.75rem' }}>{fruta.cantidad ?? fruta.stock ?? 0}</td>
-                <td style={{ padding: '0.75rem' }}>{fruta.temporada || '-'}</td>
+                <td style={{ padding: '0.75rem' }}>{fruta.categoria}</td>
+                <td style={{ padding: '0.75rem' }}>${Number(fruta.precio).toFixed(2)}</td>
+                <td style={{ padding: '0.75rem' }}>
+                  {fruta.fecha_creacion
+                    ? new Date(fruta.fecha_creacion).toLocaleDateString('es-MX')
+                    : '-'}
+                </td>
               </tr>
             ))}
           </tbody>
