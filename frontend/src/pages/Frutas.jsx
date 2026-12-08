@@ -7,20 +7,27 @@ const Frutas = () => {
   const [cargando, setCargando] = useState(true);
   const [alerta, setAlerta] = useState({ tipo: '', mensaje: '' });
 
-  // Campos exactos del modelo frutas.model.js
+  // Estados para alta
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('');
   const [precio, setPrecio] = useState('');
 
-  // 1. Consultar listado de frutas (GET /fruta/buscar)
+  // Estados para edición (PUT /fruta/actualizar/:id)
+  const [editandoId, setEditandoId] = useState(null);
+  const [editNombre, setEditNombre] = useState('');
+  const [editCategoria, setEditCategoria] = useState('');
+  const [editPrecio, setEditPrecio] = useState('');
+
   const obtenerFrutas = async () => {
     try {
       setCargando(true);
       const { data } = await api.get('/fruta/buscar');
       setFrutas(data.frutas || []);
     } catch (error) {
-      const msg = error.response?.data?.mensaje || 'Error al cargar el inventario de frutas';
-      setAlerta({ tipo: 'error', mensaje: msg });
+      setAlerta({
+        tipo: 'error',
+        mensaje: error.response?.data?.mensaje || 'Error al cargar el inventario de frutas',
+      });
     } finally {
       setCargando(false);
     }
@@ -30,19 +37,17 @@ const Frutas = () => {
     obtenerFrutas();
   }, []);
 
-  // 2. Registrar nueva fruta (POST /fruta/alta)
+  // Alta: POST /fruta/alta
   const handleAgregarFruta = async (e) => {
     e.preventDefault();
     setAlerta({ tipo: '', mensaje: '' });
 
     try {
-      const nuevaFruta = {
+      const { data } = await api.post('/fruta/alta', {
         nombre,
         categoria,
         precio: Number(precio),
-      };
-
-      const { data } = await api.post('/fruta/alta', nuevaFruta);
+      });
 
       setAlerta({ tipo: 'exito', mensaje: data.mensaje || 'Fruta registrada correctamente' });
       setNombre('');
@@ -50,13 +55,70 @@ const Frutas = () => {
       setPrecio('');
       obtenerFrutas();
     } catch (error) {
-      const msg = error.response?.data?.mensaje || 'Error al registrar la fruta';
-      setAlerta({ tipo: 'error', mensaje: msg });
+      setAlerta({
+        tipo: 'error',
+        mensaje: error.response?.data?.mensaje || 'Error al registrar la fruta',
+      });
+    }
+  };
+
+  // Activar modo edición en una fila
+  const iniciarEdicion = (fruta) => {
+    setEditandoId(fruta._id);
+    setEditNombre(fruta.nombre);
+    setEditCategoria(fruta.categoria);
+    setEditPrecio(fruta.precio);
+  };
+
+  const cancelarEdicion = () => {
+    setEditandoId(null);
+    setEditNombre('');
+    setEditCategoria('');
+    setEditPrecio('');
+  };
+
+  // Actualizar: PUT /fruta/actualizar/:id
+  const handleGuardarEdicion = async (id) => {
+    setAlerta({ tipo: '', mensaje: '' });
+
+    try {
+      const { data } = await api.put(`/fruta/actualizar/${id}`, {
+        nombre: editNombre,
+        categoria: editCategoria,
+        precio: Number(editPrecio),
+      });
+
+      setAlerta({ tipo: 'exito', mensaje: data.mensaje || 'Fruta actualizada correctamente' });
+      cancelarEdicion();
+      obtenerFrutas();
+    } catch (error) {
+      setAlerta({
+        tipo: 'error',
+        mensaje: error.response?.data?.mensaje || 'Error al actualizar la fruta',
+      });
+    }
+  };
+
+  // Eliminar: DELETE /fruta/borrar/:id
+  const handleEliminarFruta = async (id, nombreFruta) => {
+    if (!window.confirm(`¿Seguro que deseas eliminar "${nombreFruta}"?`)) return;
+
+    setAlerta({ tipo: '', mensaje: '' });
+
+    try {
+      const { data } = await api.delete(`/fruta/borrar/${id}`);
+      setAlerta({ tipo: 'exito', mensaje: data.mensaje || 'Fruta eliminada correctamente' });
+      obtenerFrutas();
+    } catch (error) {
+      setAlerta({
+        tipo: 'error',
+        mensaje: error.response?.data?.mensaje || 'Error al eliminar la fruta',
+      });
     }
   };
 
   return (
-    <div style={{ maxWidth: '900px', margin: '2rem auto', padding: '0 1rem' }}>
+    <div style={{ maxWidth: '950px', margin: '2rem auto', padding: '0 1rem' }}>
       <h2>Gestión de Frutas</h2>
 
       <Alerta
@@ -65,7 +127,7 @@ const Frutas = () => {
         onClose={() => setAlerta({ tipo: '', mensaje: '' })}
       />
 
-      {/* Formulario de Alta (POST /fruta/alta) */}
+      {/* Formulario de Alta */}
       <form
         onSubmit={handleAgregarFruta}
         style={{
@@ -97,7 +159,7 @@ const Frutas = () => {
           <input
             id="categoria"
             type="text"
-            placeholder="Ej. Tropical / Cítricos"
+            placeholder="Ej. Tropical"
             value={categoria}
             onChange={(e) => setCategoria(e.target.value)}
             required
@@ -139,7 +201,7 @@ const Frutas = () => {
         </div>
       </form>
 
-      {/* Tabla de Listado (GET /fruta/buscar) */}
+      {/* Tabla CRUD */}
       {cargando ? (
         <p>Cargando frutas...</p>
       ) : frutas.length === 0 ? (
@@ -151,20 +213,91 @@ const Frutas = () => {
               <th style={{ padding: '0.75rem' }}>Nombre</th>
               <th style={{ padding: '0.75rem' }}>Categoría</th>
               <th style={{ padding: '0.75rem' }}>Precio</th>
-              <th style={{ padding: '0.75rem' }}>Fecha de Registro</th>
+              <th style={{ padding: '0.75rem' }}>Fecha Registro</th>
+              <th style={{ padding: '0.75rem' }}>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {frutas.map((fruta) => (
               <tr key={fruta._id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                <td style={{ padding: '0.75rem' }}>{fruta.nombre}</td>
-                <td style={{ padding: '0.75rem' }}>{fruta.categoria}</td>
-                <td style={{ padding: '0.75rem' }}>${Number(fruta.precio).toFixed(2)}</td>
-                <td style={{ padding: '0.75rem' }}>
-                  {fruta.fecha_creacion
-                    ? new Date(fruta.fecha_creacion).toLocaleDateString('es-MX')
-                    : '-'}
-                </td>
+                {editandoId === fruta._id ? (
+                  <>
+                    <td style={{ padding: '0.5rem' }}>
+                      <input
+                        type="text"
+                        value={editNombre}
+                        onChange={(e) => setEditNombre(e.target.value)}
+                        style={{ width: '100%', padding: '0.35rem' }}
+                      />
+                    </td>
+                    <td style={{ padding: '0.5rem' }}>
+                      <input
+                        type="text"
+                        value={editCategoria}
+                        onChange={(e) => setEditCategoria(e.target.value)}
+                        style={{ width: '100%', padding: '0.35rem' }}
+                      />
+                    </td>
+                    <td style={{ padding: '0.5rem' }}>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={editPrecio}
+                        onChange={(e) => setEditPrecio(e.target.value)}
+                        style={{ width: '100%', padding: '0.35rem' }}
+                      />
+                    </td>
+                    <td style={{ padding: '0.75rem' }}>
+                      {fruta.fecha_creacion
+                        ? new Date(fruta.fecha_creacion).toLocaleDateString('es-MX')
+                        : '-'}
+                    </td>
+                    <td style={{ padding: '0.5rem', display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleGuardarEdicion(fruta._id)}
+                        style={{ backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '0.4rem 0.7rem', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Guardar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelarEdicion}
+                        style={{ backgroundColor: '#6b7280', color: '#fff', border: 'none', padding: '0.4rem 0.7rem', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Cancelar
+                      </button>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td style={{ padding: '0.75rem' }}>{fruta.nombre}</td>
+                    <td style={{ padding: '0.75rem' }}>{fruta.categoria}</td>
+                    <td style={{ padding: '0.75rem' }}>${Number(fruta.precio).toFixed(2)}</td>
+                    <td style={{ padding: '0.75rem' }}>
+                      {fruta.fecha_creacion
+                        ? new Date(fruta.fecha_creacion).toLocaleDateString('es-MX')
+                        : '-'}
+                    </td>
+                    <td style={{ padding: '0.75rem', display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => iniciarEdicion(fruta)}
+                        style={{ backgroundColor: '#f59e0b', color: '#fff', border: 'none', padding: '0.4rem 0.7rem', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEliminarFruta(fruta._id, fruta.nombre)}
+                        style={{ backgroundColor: '#ef4444', color: '#fff', border: 'none', padding: '0.4rem 0.7rem', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Eliminar
+                      </button>
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
