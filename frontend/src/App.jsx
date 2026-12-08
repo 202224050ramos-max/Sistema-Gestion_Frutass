@@ -3,8 +3,8 @@ import RutaPrivada from './components/RutaPrivada';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Registro from './pages/Registro';
+import Frutas from './pages/Frutas';
 
-const FrutasPlaceholder = () => <div style={{ padding: '2rem' }}><h2>Módulo de Frutas (En construcción)</h2></div>;
 const VentasPlaceholder = () => <div style={{ padding: '2rem' }}><h2>Módulo de Ventas (En construcción)</h2></div>;
 
 function App() {
@@ -18,7 +18,7 @@ function App() {
 
         {/* Rutas protegidas */}
         <Route element={<RutaPrivada />}>
-          <Route path="/frutas" element={<FrutasPlaceholder />} />
+          <Route path="/frutas" element={<Frutas />} />
           <Route path="/ventas" element={<VentasPlaceholder />} />
         </Route>
 
