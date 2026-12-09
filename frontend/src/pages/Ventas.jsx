@@ -172,7 +172,7 @@ const Ventas = () => {
                 <td style={{ padding: '0.75rem' }}>{venta.fruta?.nombre || 'Fruta eliminada'}</td>
                 <td style={{ padding: '0.75rem' }}>{venta.fruta?.categoria || '-'}</td>
                 <td style={{ padding: '0.75rem' }}>
-                  {venta.fruta?.precio !== undefined ? $${Number(venta.fruta.precio).toFixed(2)} : '-'}
+                  {venta.fruta?.precio !== undefined ? `$${Number(venta.fruta.precio).toFixed(2)}` : '-'}
                 </td>
                 <td style={{ padding: '0.75rem' }}>{venta.cantidad}</td>
                 <td style={{ padding: '0.75rem', fontWeight: 'bold' }}>${Number(venta.total).toFixed(2)}</td>
